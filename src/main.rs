@@ -105,11 +105,33 @@ fn get_input(prompt: &str) -> String {
     io::stdin().read_line(&mut input).unwrap();
     input.trim().to_string()
 }
+// ==========================================
+// Windows API
+// ==========================================
+#[cfg(target_os = "windows")]
+fn disable_close_button() {
+    use windows_sys::Win32::System::Console::GetConsoleWindow;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMenu, RemoveMenu, MF_BYCOMMAND, SC_CLOSE};
+
+    unsafe {
+        let hwnd = GetConsoleWindow();
+        if hwnd != 0 {
+            let hmenu = GetSystemMenu(hwnd, 0);
+            if hmenu != 0 {
+                RemoveMenu(hmenu, SC_CLOSE, MF_BYCOMMAND);
+            }
+        }
+    }
+}
 
 // ==========================================
 // Main
 // ==========================================
 fn main() {
+
+    #[cfg(target_os = "windows")]
+    disable_close_button();
+    
     println!("🛡️ App Locker Tool is running!");
 
     let db = load_database();
