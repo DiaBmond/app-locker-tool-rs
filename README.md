@@ -1,23 +1,25 @@
-# App Locker (Minecraft Blocker)
+# App Locker Tool
 
-A lightweight, background-running Windows executable built with Rust. This application continuously monitors system processes and automatically terminates specific applications (e.g., Minecraft) to prevent unauthorized access.
+A scalable, interactive, and lightweight application locker and process monitor. Built in Rust, this tool allows users to restrict access to specific applications, set time limits, and manage passwords via a Command-Line Interface (CLI), while a background thread continuously enforces the rules.
 
-Developed on **macOS** and cross-compiled to a native **Windows `.exe`** without needing a Windows development environment.
+Developed on **macOS** and cross-compiled to a native **Windows `.exe`** without requiring a Windows development environment.
 
 ## System Architecture & How It Works
 
-* **Process Monitoring:** Utilizes the `sysinfo` crate to scan all active processes on the operating system in real-time.
-* **Target Detection:** Scans process names for specific keywords (e.g., `minecraft`, `javaw`).
-* **Instant Termination:** Once a target process is detected, it sends a kill signal to terminate it immediately.
-* **Low Resource Consumption:** Runs in a continuous loop with a 2-second delay (`thread::sleep`) to ensure minimal CPU and Memory footprint.
-* **No Dependency Required:** Compiled as a standalone `.exe`, meaning the target Windows machine does not need Rust or any other runtime installed.
+* **Concurrency (Multithreading):** Operates on a dual-thread architecture. The Main Thread handles the interactive CLI UI, while an isolated Background Thread continuously monitors the OS processes.
+* **Persistent Storage:** Uses `serde` and `serde_json` to save configurations (locked apps, passwords, and time limits) to a local `database.json` file, ensuring state persists across reboots.
+* **Dynamic Target Detection:** Scans process names dynamically based on user input. No hardcoded targets.
+* **Instant Termination:** Once a restricted process is detected and the time limit has expired (or it's explicitly locked), a kill signal is sent to terminate it immediately.
+* **Low Resource Consumption:** The background service runs in a continuous loop with a 2-second delay (`thread::sleep`) to ensure a minimal CPU and Memory footprint.
+* **No Dependency Required:** Compiled as a standalone native `.exe`. The target Windows machine does not need Rust or any other runtime installed.
 
 ---
 
 ## Project Structure
 
-* **`src/main.rs`**: The core application logic (Process monitoring loop and kill execution).
-* **`Cargo.toml`**: Manages project metadata and dependencies (e.g., `sysinfo = "0.29"`).
+* **`src/main.rs`**: Contains the core logic, including the CLI parser, State Management (`Arc<Mutex<T>>`), and the Process monitoring loop.
+* **`database.json`**: Auto-generated persistent storage file for application configurations and passwords.
+* **`Cargo.toml`**: Manages project metadata and dependencies (e.g., `sysinfo = "0.39"`, `serde`, `serde_json`).
 * **`.cargo/config.toml`**: Essential configuration file for **Cross-Compilation**. It directs the Rust compiler to use `mingw-w64` to build the Windows executable on a macOS host.
 
 ---
@@ -62,9 +64,22 @@ linker = "x86_64-w64-mingw32-gcc"
 
 ---
 
-## Available Commands
+## Usage & CLI Commands
 
-Here are the primary commands for development and building:
+Once the application is running, it opens an interactive CLI. Type `help` to see all available commands:
+
+* `lock(app_name)` - Add and lock a specific application process.
+* `remove(app_name)` - Remove an application from the monitoring list.
+* `list()` - Display all locked applications.
+* `detail(app_name)` - Show the configuration (password, time limit, state) of a specific app.
+* `setPassword(app_name)` - Securely set or change the password for an application.
+* `setTime(app_name)` - Set an active time limit (in minutes) for the application.
+* `open(app_name)` - Unlock the application with the correct password to use it for the allotted time.
+* `exit` - Safely close the App Locker Tool.
+
+---
+
+## Available Commands (Development)
 
 ### Local Testing (macOS)
 
@@ -84,12 +99,12 @@ cargo build --target x86_64-pc-windows-gnu --release
 
 ---
 
-## Deployment & Usage
+## Deployment
 
 1. Run the production build command mentioned above.
 2. Navigate to the release directory: `target/x86_64-pc-windows-gnu/release/`
 3. Copy the **`app_locker.exe`** file to your target Windows machine (via USB or Cloud Drive).
-4. Double-click the `.exe` file on Windows. It will run in the background and terminate the game whenever it is launched.
+4. Run the `.exe` file on Windows.
 
 ---
 
@@ -97,3 +112,4 @@ cargo build --target x86_64-pc-windows-gnu --release
 
 * [Rust Official Documentation](https://doc.rust-lang.org/book/)
 * [sysinfo Crate Docs](https://docs.rs/sysinfo/latest/sysinfo/)
+* [Serde Framework](https://serde.rs/)
